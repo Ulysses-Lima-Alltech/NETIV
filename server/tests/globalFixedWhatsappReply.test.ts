@@ -86,7 +86,9 @@ test('switch e opt-in: texto do fixed reply resolve/classifica oliva317 antes de
   const fixedBranchIndex = webhook.indexOf('if (globalFixedReplyEnabled) {', webhook.indexOf("const text = effectiveText"));
   assert.ok(olivaResolveIndex > -1);
   assert.ok(olivaResolveIndex < fixedBranchIndex);
-  assert.match(textFixedBranch, /if \(conv\.enterprise_id === OLIVA317_ENTERPRISE_ID\) \{\s+await classifyLeadForInboundText/);
+  assert.doesNotMatch(textFixedBranch, /if \(conv\.enterprise_id === OLIVA317_ENTERPRISE_ID\)/);
+  assert.ok(textFixedBranch.indexOf('await resolveAnaEnterpriseBeforeEngine') < textFixedBranch.indexOf('await classifyLeadForInboundText'));
+  assert.match(textFixedBranch, /await classifyLeadForInboundText\(\{ conversation: conv, text, inboundMetaMessageId: mid \}\)/);
   assert.ok(textFixedBranch.indexOf('await classifyLeadForInboundText') < textFixedBranch.indexOf('await sendGlobalFixedWhatsappReply'));
   assert.ok(textFixedBranch.indexOf('await sendGlobalFixedWhatsappReply') < textFixedBranch.indexOf('continue;'));
 });
