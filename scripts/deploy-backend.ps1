@@ -1,6 +1,7 @@
 # Publica o backend do NETIV: snapshot do banco, build, migrations e atualizacao do ECS.
 # -CentralizarAcesso: ao final, cria/ajusta os acessos ulysses e qmape (pede a senha).
-param([switch]$CentralizarAcesso, [string]$Branch = 'main')
+# -SnapshotPronto <nome>: usa um snapshot ja criado no console, se o usuario do CLI nao puder criar.
+param([switch]$CentralizarAcesso, [string]$Branch = 'main', [string]$SnapshotPronto)
 
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
@@ -65,14 +66,17 @@ try {
   docker push $image; Check 'docker push'
 
   Step 'Snapshot do banco'
-  $url = ($def.containerDefinitions[0].environment | Where-Object { $_.name -eq 'DATABASE_URL' }).value
-  $db = $null
-  if ($url -match '@([^.:/]+)\.[^/]*rds\.amazonaws\.com') { $db = $Matches[1] }
-  if (-not $db) { $db = Read-Host 'Nome do banco no RDS usado pelo NETIV' }
-  $snapshot = "netiv-antes-$sha-" + (Get-Date -Format 'yyyyMMddHHmmss')
-  aws rds create-db-snapshot --db-instance-identifier $db --db-snapshot-identifier $snapshot --query 'DBSnapshot.Status' --output text; Check 'snapshot'
-  aws rds wait db-snapshot-available --db-snapshot-identifier $snapshot; Check 'espera do snapshot'
-  Write-Host "Snapshot pronto: $snapshot"
+  if ($SnapshotPronto) { Write-Host "Usando o snapshot criado no console: $SnapshotPronto" }
+  else {
+    $url = ($def.containerDefinitions[0].environment | Where-Object { $_.name -eq 'DATABASE_URL' }).value
+    $db = $null
+    if ($url -match '@([^.:/]+)\.[^/]*rds\.amazonaws\.com') { $db = $Matches[1] }
+    if (-not $db) { $db = Read-Host 'Nome do banco no RDS usado pelo NETIV' }
+    $snapshot = "netiv-antes-$sha-" + (Get-Date -Format 'yyyyMMddHHmmss')
+    aws rds create-db-snapshot --db-instance-identifier $db --db-snapshot-identifier $snapshot --query 'DBSnapshot.Status' --output text; Check 'snapshot'
+    aws rds wait db-snapshot-available --db-snapshot-identifier $snapshot; Check 'espera do snapshot'
+    Write-Host "Snapshot pronto: $snapshot"
+  }
 
   Step 'Registrando a nova versao'
   $def.containerDefinitions[0].image = $image
