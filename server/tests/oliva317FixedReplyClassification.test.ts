@@ -21,11 +21,19 @@ function textFixedReplyBranch(source: string): string {
 }
 
 function classifierHelper(source: string): string {
-  const start = source.indexOf('async function classifyLeadForInboundText');
-  const end = source.indexOf('function anaWebhookTrace', start);
+  const start = source.indexOf('export async function classifyLeadForInboundText');
+  const end = source.indexOf('async function classifyAndPersist', start);
   assert.ok(start >= 0, 'classifier helper not found');
   assert.ok(end > start, 'classifier helper end not found');
   return source.slice(start, end);
+}
+
+function classifierPersistHelper(): string {
+  try {
+    return readFileSync(new URL('../services/inboundLeadClassification.ts', import.meta.url), 'utf8');
+  } catch {
+    return readFileSync(new URL('../services/inboundLeadClassification.js', import.meta.url), 'utf8');
+  }
 }
 
 test('oliva317 com fixed reply: mensagem de texto resolve empreendimento, classifica e depois envia resposta fixa', () => {
@@ -38,23 +46,24 @@ test('oliva317 com fixed reply: mensagem de texto resolve empreendimento, classi
   assert.match(source, /OLIVA317_ENTERPRISE_ID/);
   assert.ok(olivaResolveIndex > textStart);
   assert.ok(olivaResolveIndex < fixedReplyBranchIndex);
-  assert.match(branch, /if \(conv\.enterprise_id === OLIVA317_ENTERPRISE_ID\)/);
-  assert.match(branch, /await classifyLeadForInboundText\(\{ conversation: conv, text \}\)/);
+  assert.doesNotMatch(branch, /if \(conv\.enterprise_id === OLIVA317_ENTERPRISE_ID\)/);
+  assert.match(branch, /conv = await resolveAnaEnterpriseBeforeEngine/);
+  assert.match(branch, /await classifyLeadForInboundText\(\{ conversation: conv, text, inboundMetaMessageId: mid \}\)/);
   assert.match(branch, /await sendGlobalFixedWhatsappReply/);
   assert.ok(branch.indexOf('await classifyLeadForInboundText') < branch.indexOf('await sendGlobalFixedWhatsappReply'));
 });
 
-test('fixed reply desabilitado continua no fluxo normal de classificacao e agendamento', () => {
+test('fixed reply desabilitado continua no fluxo normal de resolucao e agendamento', () => {
   const source = readWebhookSource();
   const normalFlow = source.slice(source.indexOf('if (await shouldBlockAnaWebhookAutomation'));
 
   assert.match(normalFlow, /conv = await resolveAnaEnterpriseBeforeEngine/);
-  assert.match(normalFlow, /await classifyLeadForInboundText\(\{ conversation: conv, text \}\)/);
+  assert.match(normalFlow, /The debounce dispatcher owns classification outside the fixed-reply path/);
   assert.match(normalFlow, /scheduleWhatsAppAiAfterUserMessage/);
 });
 
 test('classificacao usa os mesmos setters e auditoria do fluxo legado', () => {
-  const helper = classifierHelper(readWebhookSource());
+  const helper = classifierPersistHelper();
 
   assert.match(helper, /classifyLeadConversation/);
   assert.match(helper, /setConversationLeadTemperature/);
@@ -92,16 +101,16 @@ test('remetente bloqueado continua saindo antes do fixed reply e da classificaca
   assert.ok(processor.indexOf('if (!blockedSenderFilter.payload)') < processor.indexOf('classifyLeadForInboundText'));
 });
 
-test('empreendimentos diferentes de oliva317 nao entram na classificacao extra do fixed reply', () => {
+test('todos os empreendimentos entram na classificacao do fixed reply', () => {
   const branch = textFixedReplyBranch(readWebhookSource());
 
-  assert.match(branch, /if \(conv\.enterprise_id === OLIVA317_ENTERPRISE_ID\) \{/);
-  assert.doesNotMatch(branch, /else\s*\{\s*await classifyLeadForInboundText/);
+  assert.doesNotMatch(branch, /if \(conv\.enterprise_id === OLIVA317_ENTERPRISE_ID\)/);
+  assert.ok(branch.indexOf('await resolveAnaEnterpriseBeforeEngine') < branch.indexOf('await classifyLeadForInboundText'));
 });
 
 test('erro do classificador nao impede politica atual do fixed reply', () => {
   const source = readWebhookSource();
-  const helper = classifierHelper(source);
+  const helper = classifierPersistHelper();
   const branch = textFixedReplyBranch(source);
 
   assert.match(helper, /catch \(classificationError\)/);
@@ -110,8 +119,7 @@ test('erro do classificador nao impede politica atual do fixed reply', () => {
 });
 
 test('multiplas mensagens nao rebaixam status terminal por reutilizar o setter guardado', () => {
-  const source = readWebhookSource();
-  const helper = classifierHelper(source);
+  const helper = classifierPersistHelper();
   const repository = readFileSync(new URL('../repositories/conversationRepository.ts', import.meta.url), 'utf8');
 
   assert.match(helper, /setConversationFunnelStatusAutomatic/);
@@ -120,7 +128,7 @@ test('multiplas mensagens nao rebaixam status terminal por reutilizar o setter g
 });
 
 test('auditoria lastLeadClassificationAudit e atualizada com valores antes e depois', () => {
-  const helper = classifierHelper(readWebhookSource());
+  const helper = classifierPersistHelper();
   const repository = readFileSync(new URL('../repositories/conversationRepository.ts', import.meta.url), 'utf8');
 
   assert.match(helper, /oldTemperature/);
