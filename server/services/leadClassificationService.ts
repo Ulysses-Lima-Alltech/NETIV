@@ -42,6 +42,7 @@ export interface ClassifyLeadConversationInput {
   manualOverrideFlags: {
     temperature: boolean;
     enterprise: boolean;
+    funnel?: boolean;
   };
 }
 
@@ -106,7 +107,14 @@ interface LeadClassifierDependencies {
 
 const DEFAULT_DEPS: LeadClassifierDependencies = {
   loadOpenAIConfig: async (enterpriseId?: number | null) => {
-    const resolved = await resolveAiSettingsForEnterprise(enterpriseId ?? null);
+    const resolved = await resolveAiSettingsForEnterprise(enterpriseId ?? null, { purpose: 'lead_classification' });
+    if (resolved.emergencyBlockEnabled || !resolved.aiEnabled) {
+      console.log('[AI_REPLY_BLOCKED]', {
+        enterpriseId: enterpriseId ?? null,
+        purpose: 'reply',
+        reason: resolved.emergencyBlockEnabled ? 'emergency_block' : 'ai_disabled',
+      });
+    }
     if (resolved.blocked || !resolved.openaiApiKey) {
       return {
         openaiApiKey: '',
@@ -558,6 +566,10 @@ function applyGuardrails(
   }
 
   const currentFunnel = normalizeText(input.currentFunnelStatus || '');
+  if (input.manualOverrideFlags.funnel) {
+    shouldUpdateFunnel = false;
+    ignoredReasons.push('funnel_manual_override');
+  }
   if (currentFunnel === 'handoff' || currentFunnel === 'carteira') {
     shouldUpdateFunnel = false;
     ignoredReasons.push('funnel_protected_current_status');

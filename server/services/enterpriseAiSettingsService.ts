@@ -18,6 +18,7 @@ export const DEFAULT_EMERGENCY_BLOCK_MESSAGE =
   'Em breve um dos nossos consultores entrará em contato para passar as informações do empreendimento';
 
 export type AiProvider = 'openai' | 'bedrock';
+export type AiPurpose = 'reply' | 'lead_classification';
 export type AiApiKeySource = 'enterprise' | 'global_fallback';
 export type AiBlockedReason =
   | 'emergency_block'
@@ -313,7 +314,8 @@ function toEnterpriseSettings(row: EnterpriseAiSettingsRow): EnterpriseAiSetting
 function resolveFromRows(
   enterpriseId: number | null,
   global: GlobalAiSettings,
-  enterprise: EnterpriseAiSettings | null
+  enterprise: EnterpriseAiSettings | null,
+  purpose: AiPurpose = 'reply'
 ): ResolvedEnterpriseAiSettings {
   const provider: AiProvider = resolveRuntimeProvider();
   const useGlobalDefaults = enterprise?.useGlobalDefaults ?? true;
@@ -352,7 +354,7 @@ function resolveFromRows(
   const maxTokens = provider === 'bedrock' ? resolveAnaMaxTokens(global.maxTokens) : global.maxTokens;
   const leadScoreThreshold = global.leadScoreThreshold;
 
-  if (emergencyBlockEnabled) {
+  if (purpose === 'reply' && emergencyBlockEnabled) {
     return {
       enterpriseId,
       provider,
@@ -377,7 +379,7 @@ function resolveFromRows(
     };
   }
 
-  if (!aiEnabled) {
+  if (purpose === 'reply' && !aiEnabled) {
     return {
       enterpriseId,
       provider,
@@ -578,9 +580,10 @@ function resolveFromRows(
 export function __resolveAiSettingsForTest(
   enterpriseId: number | null,
   global: GlobalAiSettings,
-  enterprise: EnterpriseAiSettings | null
+  enterprise: EnterpriseAiSettings | null,
+  options: { purpose?: AiPurpose } = {}
 ): ResolvedEnterpriseAiSettings {
-  return resolveFromRows(enterpriseId, global, enterprise);
+  return resolveFromRows(enterpriseId, global, enterprise, options.purpose);
 }
 
 export function maskApiKey(apiKey: string | null | undefined): string | null {
@@ -812,13 +815,14 @@ export async function upsertEnterpriseAiSettings(
 }
 
 export async function resolveAiSettingsForEnterprise(
-  enterpriseId: number | null
+  enterpriseId: number | null,
+  options: { purpose?: AiPurpose } = {}
 ): Promise<ResolvedEnterpriseAiSettings> {
   const [global, enterprise] = await Promise.all([
     getGlobalAiSettings(),
     enterpriseId != null ? getEnterpriseAiSettings(enterpriseId) : Promise.resolve(null),
   ]);
-  return resolveFromRows(enterpriseId, global, enterprise);
+  return resolveFromRows(enterpriseId, global, enterprise, options.purpose);
 }
 
 export async function assertCanCallAiForEnterprise(

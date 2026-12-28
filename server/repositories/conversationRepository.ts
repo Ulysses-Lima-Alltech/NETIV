@@ -619,6 +619,7 @@ export async function deleteConversationInTransaction(
 export interface ConversationManualClassificationOverrides {
   temperature: boolean;
   enterprise: boolean;
+  funnel: boolean;
 }
 
 export function getConversationManualClassificationOverrides(
@@ -629,14 +630,18 @@ export function getConversationManualClassificationOverrides(
   return {
     temperature: record?.manualTemperatureOverride === true,
     enterprise: record?.manualEnterpriseOverride === true,
+    funnel: record?.manualClassificationOverride === true || record?.manualFunnelOverride === true,
   };
 }
 
 async function markConversationManualClassificationOverrides(
   conversationId: number,
-  opts: { temperature?: boolean; enterprise?: boolean }
+  opts: { temperature?: boolean; enterprise?: boolean; funnel?: boolean }
 ): Promise<void> {
   let expr = `COALESCE(commercial_flow_state, '{}'::jsonb)`;
+  if (opts.funnel) {
+    expr = `jsonb_set(${expr}, '{manualFunnelOverride}', 'true'::jsonb, true)`;
+  }
   if (opts.temperature) {
     expr = `jsonb_set(${expr}, '{manualTemperatureOverride}', 'true'::jsonb, true)`;
   }
@@ -834,9 +839,11 @@ function applyFunnelQualificationRule(args: {
   enterpriseId: number | null;
   leadTemperature: string | null;
   handoff: boolean;
+  manualFunnelOverride?: boolean;
 }): string {
   if (args.handoff) return 'Handoff';
   const c = toValidClassification(args.classification);
+  if (args.manualFunnelOverride) return c;
   if (c === 'Handoff' || c === 'Carteira') return c;
   if (c !== 'Novo') return c;
   if (args.enterpriseId == null || !isLeadTemperatureDefined(args.leadTemperature)) return c;
@@ -1170,6 +1177,7 @@ export async function updateClassification(
     const row = rows[0] ?? null;
     if (row) {
       await markConversationManualClassificationOverrides(conversationId, {
+        funnel: u.classification !== undefined && u.classification !== null && u.classification !== '',
         temperature: manualTemperatureOverrideRequested,
         enterprise: manualEnterpriseOverrideRequested,
       });
@@ -1268,6 +1276,7 @@ export async function updateClassification(
   const row = rows[0] ?? null;
   if (row) {
     await markConversationManualClassificationOverrides(conversationId, {
+      funnel: u.classification !== undefined && u.classification !== null && u.classification !== '',
       temperature: manualTemperatureOverrideRequested,
       enterprise: manualEnterpriseOverrideRequested,
     });
@@ -1302,7 +1311,18 @@ export async function setConversationEnterpriseId(
   if (manualOverrides.enterprise && current.enterprise_id !== enterpriseId) {
     return current;
   }
-  if (current.enterprise_id === enterpriseId) return current;
+  if (current.enterprise_id === enterpriseId) {
+    const promoted = applyFunnelQualificationRule({
+      classification: current.classification,
+      enterpriseId,
+      leadTemperature: current.lead_temperature,
+      handoff: current.handoff ?? false,
+      manualFunnelOverride: manualOverrides.funnel,
+    });
+    return promoted === toValidClassification(current.classification)
+      ? current
+      : setConversationFunnelStatusAutomatic(conversationId, promoted);
+  }
   if (enterpriseId != null) {
     const ok = await getActiveEnterpriseById(enterpriseId);
     if (!ok) return null;
@@ -1326,6 +1346,7 @@ export async function setConversationEnterpriseId(
     enterpriseId: row.enterprise_id,
     leadTemperature: row.lead_temperature,
     handoff: row.handoff ?? false,
+    manualFunnelOverride: getConversationManualClassificationOverrides(row.commercial_flow_state).funnel,
   });
   const afterClass =
     promoted === toValidClassification(row.classification)
@@ -1417,9 +1438,12 @@ export async function setConversationFunnelStatusAutomatic(
   if (!conv) return null;
   const normalizedNext = toValidClassification(nextClassification);
   const normalizedCurrent = toValidClassification(conv.classification);
+  if (getConversationManualClassificationOverrides(conv.commercial_flow_state).funnel) return conv;
   if (normalizedNext === normalizedCurrent) return conv;
   if (normalizedCurrent === 'Handoff' || normalizedCurrent === 'Carteira') return conv;
   if (normalizedNext === 'Handoff' || normalizedNext === 'Carteira') return conv;
+  const rank: Record<string, number> = { Novo: 0, Qualificado: 1, 'Em atendimento': 2, Agendado: 3 };
+  if ((rank[normalizedNext] ?? -1) < (rank[normalizedCurrent] ?? -1)) return conv;
   const { rows } = await query<ConversationRow>(
     `UPDATE conversations
         SET classification = $1,
@@ -1432,6 +1456,8 @@ export async function setConversationFunnelStatusAutomatic(
 }
 
 export interface LeadClassificationAuditPayload {
+  inboundMetaMessageId?: string | null;
+  purpose?: 'lead_classification';
   oldTemperature: string | null;
   newTemperature: string | null;
   oldEnterpriseId: number | null;
@@ -1542,6 +1568,7 @@ export async function applyAnaConversationUpdate(
     enterpriseId: conv.enterprise_id,
     leadTemperature: lead_temperature,
     handoff,
+    manualFunnelOverride: manualOverrides.funnel,
   });
   const cn = meta.customer_name?.trim();
   const saveBeforeHandoff =
