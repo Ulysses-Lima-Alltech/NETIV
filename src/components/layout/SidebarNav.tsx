@@ -1,7 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { isNavItemActive, useAppNav } from '../../hooks/useAppNav';
-import { useEnterprisesMenu } from '../../hooks/useEnterprisesMenu';
 import { SidebarIcon } from './SidebarIcons';
 import anaAvatar from '../../assets/ana-avatar.png';
 
@@ -16,7 +15,6 @@ export function SidebarNav({ collapsed, onToggleCollapsed, mobileOpen, onRequest
   const { pathname } = useLocation();
   const { user, logout } = useAuth();
   const items = useAppNav();
-  const { enterprises } = useEnterprisesMenu();
 
   const mainItems = items.filter((item) => item.section === 'main');
   const footerItems = items.filter((item) => item.section === 'footer');
@@ -51,21 +49,6 @@ export function SidebarNav({ collapsed, onToggleCollapsed, mobileOpen, onRequest
                 </span>
                 <span className="netiv-collapsible-text truncate">{item.label}</span>
               </Link>
-
-              {item.to === '/settings/empreendimentos' && enterprises.length > 0 && (
-                <div className="netiv-sidebar__submenu">
-                  {enterprises.map((ent) => (
-                    <Link
-                      key={ent.id}
-                      to={`/settings/empreendimentos?id=${ent.id}`}
-                      onClick={onRequestCloseMobile}
-                      className="netiv-sidebar__subitem"
-                    >
-                      {ent.name}
-                    </Link>
-                  ))}
-                </div>
-              )}
             </div>
           );
         })}
