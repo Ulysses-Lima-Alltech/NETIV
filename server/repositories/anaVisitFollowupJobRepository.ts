@@ -183,6 +183,19 @@ export async function cancelActiveAnaVisitFollowupJobs(params: {
   return result.rowCount ?? 0;
 }
 
+/** Jobs vencidos há mais de 24h (ex.: módulo ficou fora do ar) não devem disparar na volta. */
+export async function cancelStaleAnaVisitFollowupJobs(): Promise<void> {
+  await query(
+    `UPDATE ana_visit_followup_jobs
+        SET status = 'cancelled',
+            locked_at = NULL,
+            locked_by = NULL,
+            updated_at = NOW()
+      WHERE status = 'active'
+        AND next_run_at < NOW() - INTERVAL '24 hours'`
+  );
+}
+
 export async function pickDueAnaVisitFollowupJob(workerId: string): Promise<AnaVisitFollowupJobRow | null> {
   const { rows } = await query<AnaVisitFollowupJobRow>(
     `WITH candidate AS (

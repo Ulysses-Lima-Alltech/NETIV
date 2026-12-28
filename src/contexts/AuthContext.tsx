@@ -23,6 +23,7 @@ interface AuthContextValue {
   isAdmin: boolean;
   hasElevatedAccess: boolean;
   isBrokerScoped: boolean;
+  hasModule: (module: string) => boolean;
   login: (identifier: string, password: string) => Promise<AuthUser>;
   changePassword: (currentPassword: string, newPassword: string, confirmPassword: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -163,6 +164,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAdmin: user?.role === 'ADMIN',
     hasElevatedAccess: user?.role === 'ADMIN' || user?.role === 'MANAGERIAL',
     isBrokerScoped: sessionScope?.scopeKind === 'broker_portfolio',
+    // Servidor antigo não envia a lista: nesse caso nada é escondido.
+    hasModule: (module) => user?.modules?.includes(module) ?? true,
     login,
     changePassword,
     logout,

@@ -1,3 +1,4 @@
+import { isModuleActive } from '../config/modules.js';
 import { query } from '../db/pg.js';
 import {
   deactivateMobileUserDeviceToken,
@@ -66,7 +67,7 @@ export async function sendBrokerPendingAttendancePush(args: {
   error: string | null;
   sentCount: number;
 }> {
-  const enabled = readEnvFlag('BROKER_PUSH_NOTIFICATION_ENABLED', true);
+  const enabled = isModuleActive('mobile') && readEnvFlag('BROKER_PUSH_NOTIFICATION_ENABLED', true);
 
   console.log('[BROKER_PUSH_SEND_STARTED]', {
     conversationId: args.conversationId,
