@@ -121,6 +121,8 @@ export interface AuthUser {
   mustChangePassword: boolean;
   managerId?: number | null;
   scope?: UserScopeSummary;
+  /** Módulos adicionais ativos no servidor. */
+  modules?: string[];
 }
 
 /** Busca binário protegido sem colocar o bearer token na URL. */

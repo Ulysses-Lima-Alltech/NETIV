@@ -14,13 +14,14 @@ import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { getAuthorizationSummary, recordAccessAudit } from '../services/authorizationService.js';
 import { disconnectSessionSockets, disconnectUserSockets } from '../realtime/socketServer.js';
 import { disconnectSseSession, disconnectSseUser } from '../services/whatsappEvents.js';
+import { getActiveModules } from '../config/modules.js';
 import { loginRateLimit } from '../middleware/rateLimit.js';
 
 const router = Router();
 
 async function toAuthorizedPublic(user: Parameters<typeof toPublic>[0]) {
   const scope = await getAuthorizationSummary(user);
-  return { ...toPublic(user), managerId: scope.managerId, scope };
+  return { ...toPublic(user), managerId: scope.managerId, scope, modules: getActiveModules() };
 }
 
 const loginSchema = z.object({

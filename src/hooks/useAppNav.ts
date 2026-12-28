@@ -36,8 +36,16 @@ export function isNavItemActive(pathname: string, to: string): boolean {
   return pathname === to;
 }
 
+const MODULE_BY_PATH: Record<string, string> = {
+  '/dashboard': 'dashboard',
+  '/agenda': 'agenda',
+  '/settings/corretores': 'corretores',
+  '/contatos': 'leads',
+  '/contatos/disparo-template-lote': 'disparo_lote',
+};
+
 export function useAppNav(): NavItem[] {
-  const { hasElevatedAccess, isAdmin } = useAuth();
+  const { hasElevatedAccess, isAdmin, hasModule } = useAuth();
   const isDev = import.meta.env.DEV;
 
   return useMemo(() => {
@@ -64,6 +72,6 @@ export function useAppNav(): NavItem[] {
       items.push({ to: '/lead-simulator', label: 'Simulador (dev)', icon: 'lab', section: 'footer' });
     }
 
-    return items;
-  }, [hasElevatedAccess, isAdmin, isDev]);
+    return items.filter((item) => !MODULE_BY_PATH[item.to] || hasModule(MODULE_BY_PATH[item.to]));
+  }, [hasElevatedAccess, isAdmin, isDev, hasModule]);
 }

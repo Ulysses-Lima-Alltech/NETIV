@@ -1,3 +1,4 @@
+import { useAuth } from '../contexts/AuthContext';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppNav } from '../components/AppNav';
@@ -288,6 +289,8 @@ function assertEnterpriseBlockPersisted(
 }
 
 export function SettingsWhatsAppPage() {
+  const { hasModule } = useAuth();
+  const custosAtivo = hasModule('custos_ia');
   const [activeTab, setActiveTab] = useState<TabKey>('whatsapp');
 
   const [config, setConfig] = useState<WhatsAppConfigPublic | null>(null);
@@ -379,7 +382,7 @@ export function SettingsWhatsAppPage() {
     const [globalResult, enterprisesResult, costsResult] = await Promise.allSettled([
       settingsApi.getApiGlobal(),
       settingsApi.getApiEnterprises(),
-      settingsApi.getOpenAiCostsConfig(),
+      custosAtivo ? settingsApi.getOpenAiCostsConfig() : Promise.resolve(null),
     ]);
 
     const hasModelsFromGlobal =
@@ -422,7 +425,7 @@ export function SettingsWhatsAppPage() {
       }
     }
 
-    if (costsResult.status === 'fulfilled') {
+    if (costsResult.status === 'fulfilled' && costsResult.value) {
       const costs = costsResult.value;
       setCostSettings(costs);
       setCostForm((prev) => ({
@@ -1129,7 +1132,7 @@ export function SettingsWhatsAppPage() {
                   </form>
                 </section>
 
-                <section className={card}>
+                {custosAtivo && <section className={card}>
                   <h2 className={sectionH}>Configuração de custos OpenAI</h2>
                   <p className="text-[13px] text-[#6B7280] mb-4">
                     Usada somente para consultar custos oficiais da OpenAI. Não é usada para responder mensagens.
@@ -1226,7 +1229,7 @@ export function SettingsWhatsAppPage() {
                       </button>
                     </div>
                   </form>
-                </section>
+                </section>}
 
                 <section className={card}>
                   <h2 className={sectionH}>Configuração por empreendimento</h2>

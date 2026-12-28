@@ -1,3 +1,4 @@
+import { useAuth } from '../contexts/AuthContext';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   settingsApi,
@@ -6,6 +7,8 @@ import {
 } from '../api/client';
 
 export function UnclassifiedLeadMessageCard() {
+  const { hasModule } = useAuth();
+  const followUpAtivo = hasModule('followup_sem_empreendimento');
   const [text, setText] = useState('');
   const [followUpText, setFollowUpText] = useState('');
   const [savedFollowUpText, setSavedFollowUpText] = useState('');
@@ -62,6 +65,7 @@ export function UnclassifiedLeadMessageCard() {
   }, [reload]);
 
   useEffect(() => {
+    if (!followUpAtivo) return;
     let cancelled = false;
     settingsApi.getUnclassifiedLeadFollowupTemplates()
       .then(({ templates: items }) => {
@@ -81,7 +85,7 @@ export function UnclassifiedLeadMessageCard() {
     return () => {
       cancelled = true;
     };
-  }, [templateReload]);
+  }, [templateReload, followUpAtivo]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -250,7 +254,7 @@ export function UnclassifiedLeadMessageCard() {
               <p className="mt-3 whitespace-pre-wrap text-sm text-black">{defaultMessage}</p>
             </details>
 
-            <div className="rounded-[10px] border border-[#FDBA74] bg-white p-4">
+            {followUpAtivo && <div className="rounded-[10px] border border-[#FDBA74] bg-white p-4">
               <h3 className="mb-2 text-sm font-bold text-black">
                 Follow-Up de Leads Não Classificados (Sem Empreendimento)
               </h3>
@@ -291,7 +295,7 @@ export function UnclassifiedLeadMessageCard() {
                   Salve esta mensagem antes de gerar a prévia.
                 </p>
               )}
-            </div>
+            </div>}
 
             {feedback && (
               <p role={failed ? 'alert' : 'status'} className="text-sm font-semibold text-black">
@@ -303,7 +307,7 @@ export function UnclassifiedLeadMessageCard() {
             </button>
           </form>
 
-          <div className="mt-5 space-y-4 rounded-[10px] border border-[#FDBA74] bg-white p-4 text-black">
+          {followUpAtivo && <div className="mt-5 space-y-4 rounded-[10px] border border-[#FDBA74] bg-white p-4 text-black">
             <label htmlFor="unclassified-lead-followup-template" className="block text-sm font-semibold text-black">
               Template de Marketing aprovado pela Meta (leads fora da janela de 24 horas)
             </label>
@@ -432,7 +436,7 @@ export function UnclassifiedLeadMessageCard() {
                 {campaignResult.alreadyProcessed ? ' Nenhum lead foi reenviado.' : ''}
               </p>
             )}
-          </div>
+          </div>}
         </>
       )}
     </section>

@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { AuthProvider } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { ModuleRoute } from './components/ModuleRoute';
 import { ROLES_ORG_ADMIN, ROLES_SETTINGS_ADMIN } from './constants/roles';
 import { InboxPage } from './pages/InboxPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -21,12 +22,15 @@ import type { UserRole } from './api/client';
 interface ProtectedShellRouteProps {
   children: ReactNode;
   roles?: UserRole[];
+  module?: string;
 }
 
-function ProtectedShellRoute({ children, roles }: ProtectedShellRouteProps) {
+function ProtectedShellRoute({ children, roles, module }: ProtectedShellRouteProps) {
   return (
     <ProtectedRoute roles={roles}>
-      <AppShell>{children}</AppShell>
+      <ModuleRoute module={module}>
+        <AppShell>{children}</AppShell>
+      </ModuleRoute>
     </ProtectedRoute>
   );
 }
@@ -47,7 +51,7 @@ function App() {
           <Route
             path="/dashboard"
             element={
-              <ProtectedShellRoute>
+              <ProtectedShellRoute module="dashboard">
                 <DashboardPage />
               </ProtectedShellRoute>
             }
@@ -55,7 +59,7 @@ function App() {
           <Route
             path="/agenda"
             element={
-              <ProtectedShellRoute>
+              <ProtectedShellRoute module="agenda">
                 <AgendaPage />
               </ProtectedShellRoute>
             }
@@ -71,7 +75,7 @@ function App() {
           <Route
             path="/settings/corretores"
             element={
-              <ProtectedShellRoute roles={[...ROLES_ORG_ADMIN]}>
+              <ProtectedShellRoute roles={[...ROLES_ORG_ADMIN]} module="corretores">
                 <CorretoresPage />
               </ProtectedShellRoute>
             }
@@ -96,7 +100,7 @@ function App() {
           <Route
             path="/contatos"
             element={
-              <ProtectedShellRoute>
+              <ProtectedShellRoute module="leads">
                 <ContatosPage />
               </ProtectedShellRoute>
             }
@@ -104,7 +108,7 @@ function App() {
           <Route
             path="/contatos/disparo-template-lote"
             element={
-              <ProtectedShellRoute roles={[...ROLES_SETTINGS_ADMIN]}>
+              <ProtectedShellRoute roles={[...ROLES_SETTINGS_ADMIN]} module="disparo_lote">
                 <WhatsAppBatchTemplatePage />
               </ProtectedShellRoute>
             }

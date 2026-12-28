@@ -1,3 +1,4 @@
+import { isModuleActive } from '../config/modules.js';
 import { getPool, query } from '../db/pg.js';
 import {
   getWhatsAppTemplateByKey,
@@ -1242,6 +1243,25 @@ async function processClaimedScheduledBatch(batch: ScheduledBatchRow): Promise<v
 }
 
 export async function processDueScheduledBatchSends(limit = 5): Promise<number> {
+  if (!isModuleActive('disparo_lote')) return 0;
+
+  // Evita que agendamentos vencidos com o módulo fora do ar saiam todos na reativação.
+  await query(
+    `WITH expired AS (
+       UPDATE whatsapp_batch_scheduled_sends
+       SET status = 'CANCELED',
+           finished_at = NOW(),
+           updated_at = NOW(),
+           error_message = 'Agendamento vencido há mais de 24 horas; não enviado.'
+       WHERE status = 'PENDING' AND scheduled_at < NOW() - INTERVAL '24 hours'
+       RETURNING id
+     )
+     UPDATE whatsapp_batch_scheduled_send_recipients r
+     SET status = 'CANCELED', updated_at = NOW()
+     FROM expired
+     WHERE r.batch_id = expired.id AND r.status = 'PENDING'`
+  );
+
   const dueBatches = await query<{ id: number }>(
     `SELECT id
      FROM whatsapp_batch_scheduled_sends

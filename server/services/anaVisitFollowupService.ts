@@ -1,3 +1,4 @@
+import { isModuleActive } from '../config/modules.js';
 import { getConversationById } from '../repositories/conversationRepository.js';
 import { insertMessage } from '../repositories/messageRepository.js';
 import {
@@ -11,6 +12,7 @@ import {
   markAnaVisitFollowupAttemptSkipped,
   markAnaVisitFollowupJobCancelled,
   markAnaVisitFollowupJobFailed,
+  cancelStaleAnaVisitFollowupJobs,
   pickDueAnaVisitFollowupJob,
   revalidateAnaVisitFollowupJobForSend,
   upsertActiveAnaVisitFollowupJob,
@@ -95,6 +97,8 @@ export async function startAnaVisitFollowupIfEligible(params: {
   missingSlot?: string | null;
   now?: Date;
 }): Promise<void> {
+  if (!isModuleActive('followup_visita')) return;
+
   const killSwitchReason = getAnaAutomationPauseReason();
   if (killSwitchReason) {
     logVisitFollowupKillSwitchSkip(killSwitchReason, params.conversationId);
@@ -431,9 +435,11 @@ export async function processAnaVisitFollowupTick(): Promise<void> {
     return;
   }
 
+  if (!isModuleActive('followup_visita')) return;
   if (visitFollowupWorkerRunning) return;
   visitFollowupWorkerRunning = true;
   try {
+    await cancelStaleAnaVisitFollowupJobs();
     for (;;) {
       const job = await pickDueAnaVisitFollowupJob(WORKER_ID);
       if (!job) break;

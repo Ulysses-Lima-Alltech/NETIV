@@ -26,11 +26,13 @@ import dispatchEventsRouter from './dispatchEvents.js';
 import knowledgeRouter from './knowledge.js';
 import realtimeRouter from './realtime.js';
 import { requireAuth, requirePasswordChangeComplete, requireRole } from '../middleware/auth.js';
+import { requireModule, requireModuleForWrites } from '../middleware/requireModule.js';
 import { ROLES_ORG_ADMIN, ROLES_SETTINGS_ADMIN } from '../constants/roles.js';
 
 const router = Router();
 
 router.use('/auth', authRouter);
+router.use('/mobile', requireModule('mobile'));
 router.use('/mobile/auth', mobileAuthRouter);
 router.use('/mobile/home', mobileHomeRouter);
 router.use('/mobile/conversations', mobileConversationsRouter);
@@ -50,20 +52,23 @@ router.use(requireAuth);
 router.use(requirePasswordChangeComplete);
 
 router.use('/users', requireRole(...ROLES_ORG_ADMIN), usersRouter);
+router.use('/settings/unclassified-leads/follow-up', requireModule('followup_sem_empreendimento'));
+router.use('/settings/api/costs', requireModule('custos_ia'));
 router.use('/settings/integrations', requireRole(...ROLES_SETTINGS_ADMIN), settingsRouter);
 router.use('/settings', requireRole(...ROLES_SETTINGS_ADMIN), settingsAiRouter);
 router.use('/settings', requireRole(...ROLES_SETTINGS_ADMIN), settingsUnclassifiedLeadsRouter);
+router.use('/whatsapp/templates/batch', requireModule('disparo_lote'));
 router.use('/whatsapp', whatsappRouter);
-router.use('/dashboard', dashboardRouter);
+router.use('/dashboard', requireModule('dashboard'), dashboardRouter);
 router.use('/webhook/whatsapp', requireRole(...ROLES_SETTINGS_ADMIN), webhookRouter);
 router.use('/webhooks/whatsapp', requireRole(...ROLES_SETTINGS_ADMIN), webhookRouter);
 router.use('/lead', requireRole(...ROLES_SETTINGS_ADMIN), leadRouter);
 router.use('/projects', projectsRouter);
-router.use('/corretores', corretoresRouter);
-router.use('/appointments', appointmentsRouter);
-router.use('/contacts', contactsRouter);
-router.use('/whatsapp-batch', requireRole(...ROLES_SETTINGS_ADMIN), whatsappBatchRouter);
-router.use('/dispatch-events', requireRole(...ROLES_SETTINGS_ADMIN), dispatchEventsRouter);
+router.use('/corretores', requireModuleForWrites('corretores'), corretoresRouter);
+router.use('/appointments', requireModule('agenda'), appointmentsRouter);
+router.use('/contacts', requireModule('leads'), contactsRouter);
+router.use('/whatsapp-batch', requireModule('disparo_lote'), requireRole(...ROLES_SETTINGS_ADMIN), whatsappBatchRouter);
+router.use('/dispatch-events', requireModule('disparo_lote'), requireRole(...ROLES_SETTINGS_ADMIN), dispatchEventsRouter);
 router.use('/knowledge', requireRole(...ROLES_SETTINGS_ADMIN), knowledgeRouter);
 
 export default router;

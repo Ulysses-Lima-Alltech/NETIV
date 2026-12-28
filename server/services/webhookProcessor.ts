@@ -1,4 +1,5 @@
-﻿import type { WebhookPayload, WebhookMessage } from '../types/webhook.js';
+﻿import { isModuleActive } from '../config/modules.js';
+import type { WebhookPayload, WebhookMessage } from '../types/webhook.js';
 import { logWebhookEvent } from '../repositories/webhookEventRepository.js';
 import {
   findOrCreateConversation,
@@ -660,7 +661,7 @@ export async function processIncomingWebhook(payload: WebhookPayload): Promise<v
             console.log('[ANA_PIPELINE] non_text_branch', { conversationId: conv.id, metaMessageId: mid, type });
             media = await downloadAndStoreInboundMedia(msg, conv.id);
 
-            if (!globalFixedReplyEnabled && type === 'audio' && media?.attachment.storageKey) {
+            if (isModuleActive('transcricao_audio') && !globalFixedReplyEnabled && type === 'audio' && media?.attachment.storageKey) {
               try {
                 const transcription = await transcribeInboundAudioFromS3({
                   bucket: getKnowledgeS3Bucket(),
