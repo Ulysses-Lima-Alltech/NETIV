@@ -2,7 +2,7 @@
  * Módulos entregues além do escopo da Fase 1 do contrato.
  *
  * Lista usada quando a variável de ambiente NETIV_MODULOS_ATIVOS não existe.
- * Vazia = todos fora do ar. Os dados e o código permanecem intactos.
+ * Aqui todos estão ativos. Remova da lista o que não foi contratado. Os dados e o código permanecem intactos.
  *
  * NETIV_MODULOS_ATIVOS: "todos", "nenhum" ou nomes separados por vírgula
  * (ex.: "disparo_lote,dashboard"). Quando definida, vale mais que esta lista.
@@ -22,7 +22,7 @@ export const EXTRA_MODULES = [
 
 export type ExtraModule = (typeof EXTRA_MODULES)[number];
 
-export const DEFAULT_ACTIVE_MODULES: readonly ExtraModule[] = [];
+export const DEFAULT_ACTIVE_MODULES: readonly ExtraModule[] = [...EXTRA_MODULES];
 
 export function getActiveModules(raw = process.env.NETIV_MODULOS_ATIVOS): ExtraModule[] {
   const value = String(raw ?? '').trim().toLowerCase();
