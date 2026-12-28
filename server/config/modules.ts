@@ -18,6 +18,7 @@ export const EXTRA_MODULES = [
   'mobile',
   'transcricao_audio',
   'custos_ia',
+  'acessos',
 ] as const;
 
 export type ExtraModule = (typeof EXTRA_MODULES)[number];
@@ -31,6 +32,15 @@ export function getActiveModules(raw = process.env.NETIV_MODULOS_ATIVOS): ExtraM
   if (value === 'nenhum') return [];
   const requested = new Set(value.split(',').map((item) => item.trim()));
   return EXTRA_MODULES.filter((module) => requested.has(module));
+}
+
+/** Com o módulo "acessos" fora do ar, só estas contas entram com usuário e senha. */
+export const CENTRAL_ACCESS_USERNAMES = ['ulysses', 'qmape'] as const;
+
+/** Não afeta o login vindo do CRM (SSO), que não usa senha. */
+export function canUsePasswordLogin(username: string | null): boolean {
+  if (isModuleActive('acessos')) return true;
+  return CENTRAL_ACCESS_USERNAMES.some((item) => item === username?.toLowerCase());
 }
 
 export function isModuleActive(module: ExtraModule): boolean {

@@ -14,7 +14,7 @@ import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { getAuthorizationSummary, recordAccessAudit } from '../services/authorizationService.js';
 import { disconnectSessionSockets, disconnectUserSockets } from '../realtime/socketServer.js';
 import { disconnectSseSession, disconnectSseUser } from '../services/whatsappEvents.js';
-import { getActiveModules } from '../config/modules.js';
+import { canUsePasswordLogin, getActiveModules } from '../config/modules.js';
 import { loginRateLimit } from '../middleware/rateLimit.js';
 
 const router = Router();
@@ -56,7 +56,7 @@ router.post('/login', loginRateLimit, async (req: Request, res: Response): Promi
     const identifier = parsed.data.identifier ?? parsed.data.email ?? '';
     const user = await findByLogin(identifier, { includeInactive: true });
     const passwordOk = user ? await verifyPassword(user.password_hash, parsed.data.password) : false;
-    if (!user || !user.active || !passwordOk) {
+    if (!user || !user.active || !passwordOk || !canUsePasswordLogin(user.username)) {
       res.status(401).json({ error: 'Usuário/e-mail ou senha incorretos.', code: 'INVALID_CREDENTIALS' });
       return;
     }

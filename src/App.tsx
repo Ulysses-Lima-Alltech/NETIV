@@ -91,7 +91,7 @@ function App() {
           <Route
             path="/users"
             element={
-              <ProtectedShellRoute roles={[...ROLES_ORG_ADMIN]}>
+              <ProtectedShellRoute roles={[...ROLES_ORG_ADMIN]} module="acessos">
                 <UsersPage />
               </ProtectedShellRoute>
             }

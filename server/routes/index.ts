@@ -51,7 +51,7 @@ router.use('/realtime', realtimeRouter);
 router.use(requireAuth);
 router.use(requirePasswordChangeComplete);
 
-router.use('/users', requireRole(...ROLES_ORG_ADMIN), usersRouter);
+router.use('/users', requireModule('acessos'), requireRole(...ROLES_ORG_ADMIN), usersRouter);
 router.use('/settings/unclassified-leads/follow-up', requireModule('followup_sem_empreendimento'));
 router.use('/settings/api/costs', requireModule('custos_ia'));
 router.use('/settings/integrations', requireRole(...ROLES_SETTINGS_ADMIN), settingsRouter);

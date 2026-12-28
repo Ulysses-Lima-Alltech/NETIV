@@ -18,6 +18,7 @@ import { resetRateLimitForTests } from '../middleware/rateLimit.js';
 import { createIntegrationPool, resetAuthIntegrationData } from './helpers/authIntegrationDb.js';
 
 const pool = createIntegrationPool();
+process.env.NETIV_MODULOS_ATIVOS = 'todos';
 const integrationTest = pool ? test : test.skip;
 let server: Server | null = null;
 let baseUrl = '';
