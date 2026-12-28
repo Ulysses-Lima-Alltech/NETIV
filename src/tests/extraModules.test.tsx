@@ -31,10 +31,10 @@ describe('módulos adicionais', () => {
     active = [];
     show();
     expect(screen.getByText('TELA_INBOX')).toBeTruthy();
-    for (const label of ['Dashboard', 'Agenda', 'Corretores', 'Leads', 'Disparo em lote']) {
+    for (const label of ['Dashboard', 'Agenda', 'Corretores', 'Acessos', 'Leads', 'Disparo em lote']) {
       expect(screen.queryByText(label)).toBeNull();
     }
-    for (const label of ['Inbox', 'Empreendimentos', 'Acessos', 'CONFIGURAÇÕES']) {
+    for (const label of ['Inbox', 'Empreendimentos', 'CONFIGURAÇÕES']) {
       expect(screen.getByText(label)).toBeTruthy();
     }
   });

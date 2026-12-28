@@ -40,6 +40,7 @@ const MODULE_BY_PATH: Record<string, string> = {
   '/dashboard': 'dashboard',
   '/agenda': 'agenda',
   '/settings/corretores': 'corretores',
+  '/users': 'acessos',
   '/contatos': 'leads',
   '/contatos/disparo-template-lote': 'disparo_lote',
 };

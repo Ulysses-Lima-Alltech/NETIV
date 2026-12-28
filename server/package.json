@@ -14,6 +14,8 @@
     "seed:mobile-users": "tsx scripts/seed-mobile-users.ts",
     "seed:initial-access": "tsx scripts/seed-initial-access-users.ts",
     "seed:initial-access:prod": "node dist/scripts/seed-initial-access-users.js",
+    "access:centralize": "tsx scripts/centralize-access.ts",
+    "access:centralize:prod": "node dist/scripts/centralize-access.js",
     "seed:mobile-conversations:dev": "tsx scripts/seed-mobile-conversations-dev.ts",
     "seed:mobile-visits:dev": "tsx scripts/seed-mobile-visits-dev.ts",
     "seed:mobile-team:dev": "tsx scripts/seed-mobile-team-dev.ts",

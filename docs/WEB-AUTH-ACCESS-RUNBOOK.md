@@ -70,3 +70,13 @@ manutenção: criação de índice e validação de constraint podem manter lock
 com escritas, de acordo com o volume atual das tabelas.
 
 A migration é aditiva. Em rollback de aplicação, preserve as colunas e tabelas novas; não apague usuários, sessões ou atribuições. Volte o artefato da aplicação e investigue antes de qualquer reversão destrutiva de banco.
+
+## Acesso centralizado (Fase 1)
+
+Com o módulo `acessos` fora do ar, só `ulysses` e `qmape` entram com usuário e senha.
+As demais contas ficam guardadas no banco, sem login por senha. O SSO do CRM não muda.
+
+Depois do deploy, com backup do banco feito, defina `INITIAL_ACCESS_PASSWORD` apenas no
+processo e execute uma vez `npm run access:centralize:prod`. O script cria ou ajusta as
+duas contas como ADMIN, exige troca de senha no primeiro login e encerra todas as sessões.
+Uma segunda execução não altera nada. Nunca grave a senha no repositório.
