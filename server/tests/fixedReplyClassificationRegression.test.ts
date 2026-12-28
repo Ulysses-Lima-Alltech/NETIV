@@ -10,6 +10,7 @@ import type { ClassifyLeadConversationInput } from '../services/leadClassificati
 import { __resolveAiSettingsForTest, type AiPurpose, type EnterpriseAiSettings, type GlobalAiSettings } from '../services/enterpriseAiSettingsService.js';
 import * as inboundText from '../utils/whatsappInboundMessageText.js';
 import * as commercialFlowState from '../utils/commercialFlowState.js';
+import * as anaUnclassifiedLeadTriage from '../utils/anaUnclassifiedLeadTriage.js';
 import type { WebhookPayload } from '../types/webhook.js';
 
 // Execute the complete webhook with isolated IO; unexpected dependencies fail closed.
@@ -99,6 +100,7 @@ async function runTurn(text: string, options: {
     '../../../repositories/conversationRepository.js': repository,
     '../../../repositories/enterpriseRepository.js': enterpriseRepository,
     '../../../repositories/enterpriseMatch.js': aliases,
+    '../../../utils/anaUnclassifiedLeadTriage.js': anaUnclassifiedLeadTriage,
   }, logs);
   const globalSettings: GlobalAiSettings = {
     provider: 'openai', openaiApiKey: 'test', openaiApiKeyId: null, openaiProjectId: null,
